@@ -13,6 +13,7 @@ import {
   NAVIGATION_SECTIONS,
   type BranchOption,
 } from "../../config/navigation";
+import { LogoutModal } from "./LogoutModal";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -30,10 +31,13 @@ export const Sidebar = ({
     BRANCH_OPTIONS[0],
   );
   const [branchMenuOpen, setBranchMenuOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
 
   const handleLogout = () => {
+    // TODO: auth qo'shilganda token va foydalanuvchi ma'lumotlarini tozalash
+    setLogoutOpen(false);
     onCloseMobile();
-    navigate("/login");
+    navigate("/login", { replace: true });
   };
 
   return (
@@ -267,7 +271,7 @@ export const Sidebar = ({
 
             <button
               type="button"
-              onClick={handleLogout}
+              onClick={() => setLogoutOpen(true)}
               title="Tizimdan chiqish"
               aria-label="Tizimdan chiqish"
               className="rounded-lg p-2 text-slate-400 hover:bg-rose-500/15 hover:text-rose-400 transition-colors"
@@ -277,6 +281,12 @@ export const Sidebar = ({
           </div>
         </div>
       </aside>
+
+      <LogoutModal
+        open={logoutOpen}
+        onClose={() => setLogoutOpen(false)}
+        onConfirm={handleLogout}
+      />
     </>
   );
 };

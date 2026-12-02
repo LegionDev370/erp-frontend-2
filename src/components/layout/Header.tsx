@@ -13,6 +13,7 @@ import {
   User,
 } from "lucide-react";
 import { getActiveNavItem } from "../../config/navigation";
+import { LogoutModal } from "./LogoutModal";
 
 interface HeaderProps {
   collapsed: boolean;
@@ -56,6 +57,13 @@ export const Header = ({
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [logoutOpen, setLogoutOpen] = useState(false);
+
+  const handleLogout = () => {
+    // TODO: auth qo'shilganda token va foydalanuvchi ma'lumotlarini tozalash
+    setLogoutOpen(false);
+    navigate("/login", { replace: true });
+  };
 
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -272,7 +280,7 @@ export const Header = ({
                   type="button"
                   onClick={() => {
                     setProfileOpen(false);
-                    navigate("/login");
+                    setLogoutOpen(true);
                   }}
                   className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors"
                 >
@@ -284,6 +292,12 @@ export const Header = ({
           )}
         </div>
       </div>
+
+      <LogoutModal
+        open={logoutOpen}
+        onClose={() => setLogoutOpen(false)}
+        onConfirm={handleLogout}
+      />
     </header>
   );
 };
