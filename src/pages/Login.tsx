@@ -7,9 +7,10 @@ import {
   Lock,
   User,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import loginHero from "../assets/login-hero.jpg";
+import { useLogin } from "../hooks/api/useLogin";
 
 interface LoginFormValues {
   username: string;
@@ -19,14 +20,24 @@ interface LoginFormValues {
 
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
-
+  const [mutateAsync, isPending, isSuccess] = useLogin();
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<LoginFormValues>();
 
-  const onSubmit = async (_data: LoginFormValues) => {};
+  const onSubmit = async (_data: LoginFormValues) => {
+    if (typeof mutateAsync === "function") {
+      await mutateAsync(_data);
+    }
+  };
+
+  useEffect(() => {
+    if (isSuccess) {
+      window.location.replace("/");
+    }
+  }, [isSuccess]);
 
   return (
     <div className="min-h-screen w-full flex bg-white">
@@ -203,10 +214,10 @@ const Login = () => {
 
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={typeof isPending === "boolean" && isPending}
                 className="group relative flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-indigo-600/20 transition-all duration-150 hover:bg-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-600/25 active:scale-[0.99] disabled:opacity-65"
               >
-                {isSubmitting ? (
+                {isPending ? (
                   <>
                     <Loader2 className="h-4.5 w-4.5 animate-spin" />
                     <span>Kirilmoqda...</span>
