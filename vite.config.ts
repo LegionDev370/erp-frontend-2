@@ -17,6 +17,12 @@ export default defineConfig(({ mode }) => {
     ],
     server: {
       port: Number(env.VITE_PORT) || 5173,
+      proxy: {
+        "/api": {
+          target: env.VITE_PROXY_TARGET || "http://localhost:3000",
+          changeOrigin: true,
+        },
+      },
     },
   };
 });

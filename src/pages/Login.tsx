@@ -7,6 +7,7 @@ import {
   Lock,
   User,
 } from "lucide-react";
+import axios from "axios";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import loginHero from "../assets/login-hero.jpg";
@@ -20,16 +21,21 @@ interface LoginFormValues {
 
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
-  const [mutateAsync, isPending, isSuccess] = useLogin();
+  const [mutateAsync, isPending, isSuccess, error] = useLogin();
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<LoginFormValues>();
 
-  const onSubmit = async (_data: LoginFormValues) => {
-    if (typeof mutateAsync === "function") {
-      await mutateAsync(_data);
+  const onSubmit = async (data: LoginFormValues) => {
+    try {
+      await mutateAsync({
+        username: data.username,
+        password: data.password,
+      });
+    } catch {
+      // Xato useMutation error state orqali UI'da ko'rsatiladi
     }
   };
 
@@ -38,6 +44,14 @@ const Login = () => {
       window.location.replace("/");
     }
   }, [isSuccess]);
+
+  const errorMessage = error
+    ? axios.isAxiosError(error)
+      ? (error.response?.data?.error?.message ??
+        error.response?.data?.message ??
+        "Tizimga kirishda xatolik yuz berdi")
+      : "Tizimga kirishda xatolik yuz berdi"
+    : null;
 
   return (
     <div className="min-h-screen w-full flex bg-white">
@@ -107,6 +121,12 @@ const Login = () => {
               noValidate
               className="mt-7 space-y-5"
             >
+              {errorMessage && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+                  {errorMessage}
+                </div>
+              )}
+
               <div>
                 <label
                   htmlFor="username"
@@ -214,7 +234,7 @@ const Login = () => {
 
               <button
                 type="submit"
-                disabled={typeof isPending === "boolean" && isPending}
+                disabled={isPending}
                 className="group relative flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-indigo-600/20 transition-all duration-150 hover:bg-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-600/25 active:scale-[0.99] disabled:opacity-65"
               >
                 {isPending ? (
