@@ -14,6 +14,9 @@ import {
 } from "lucide-react";
 import { getActiveNavItem } from "../../config/navigation";
 import { LogoutModal } from "./LogoutModal";
+import { useGetUser } from "../../hooks/api/useGetUser";
+import { useUserStore } from "../../stores/user.store";
+import type { IEmployee } from "../../types/employee.type";
 
 interface HeaderProps {
   collapsed: boolean;
@@ -52,8 +55,10 @@ export const Header = ({
 }: HeaderProps) => {
   const location = useLocation();
   const navigate = useNavigate();
+  const [data, isSuccess] = useGetUser();
+  const { setUser } = useUserStore();
   const activeItem = getActiveNavItem(location.pathname);
-
+  const userData = data?.data;
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -97,6 +102,12 @@ export const Header = ({
 
   const unreadCount = SAMPLE_NOTIFICATIONS.filter((n) => n.unread).length;
 
+  useEffect(() => {
+    if (isSuccess) {
+      setUser(userData?.data as IEmployee);
+    }
+  }, [isSuccess]);
+
   return (
     <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-200/80 bg-white/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
       {/* Chap tomon: Menyu tugmalari va Breadcrumb */}
@@ -115,7 +126,9 @@ export const Header = ({
         <button
           type="button"
           onClick={onToggleCollapse}
-          aria-label={collapsed ? "Yon panelni kengaytirish" : "Yon panelni yig'ish"}
+          aria-label={
+            collapsed ? "Yon panelni kengaytirish" : "Yon panelni yig'ish"
+          }
           title={collapsed ? "Yon panelni kengaytirish" : "Yon panelni yig'ish"}
           className="hidden lg:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-900 transition-colors"
         >
@@ -231,14 +244,14 @@ export const Header = ({
             className="flex items-center gap-2.5 rounded-xl p-1 pr-2 hover:bg-slate-100/80 transition-colors"
           >
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-indigo-600 to-violet-600 text-xs font-bold text-white shadow-xs">
-              SA
+              {`${userData?.data.role.split("_")[0][0]}${userData?.data.role.split("_")[1][0]}`}
             </div>
             <div className="hidden sm:block text-left">
               <p className="text-xs font-semibold text-slate-800 leading-tight">
-                Super Admin
+                {userData?.data.role}
               </p>
               <p className="font-mono text-[10px] font-medium text-indigo-600">
-                SUPER_ADMIN
+                {userData?.data.role}
               </p>
             </div>
           </button>
@@ -252,7 +265,7 @@ export const Header = ({
                 <p className="font-mono text-xs text-slate-500">@emp_admin</p>
                 <div className="mt-2 inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-indigo-700">
                   <Shield className="h-3 w-3" />
-                  SUPER_ADMIN
+                  {userData?.data?.role}
                 </div>
               </div>
 
