@@ -12,11 +12,16 @@ import Login from "../pages/Login";
 import NotFound from "../pages/NotFound";
 import Settings from "../pages/Settings";
 import Students from "../pages/Students";
+import ProtectedRoute from "../guards/protected.route";
 
 export const routes = createBrowserRouter([
   {
     path: "/",
-    element: <DashboardLayout />,
+    element: (
+      <ProtectedRoute>
+        <DashboardLayout />
+      </ProtectedRoute>
+    ),
     children: [
       {
         index: true,

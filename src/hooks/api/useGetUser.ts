@@ -9,20 +9,34 @@ interface GetMeResponse {
   data: IEmployee;
 }
 
+export const USER_ME_QUERY_KEY = ["user/me"] as const;
+
 export const useGetUser = () => {
   const url = Endpoints.backend_url + Endpoints.auth.me;
-  const onGetUser = async () => {
+
+  // Bu hook hech qachon o'zi redirect qilmaydi: u Login sahifasida ham
+  // ishlatiladi, u yerda /login'ga redirect qilish cheksiz reload beradi.
+  // 401 bo'lsa shunchaki null qaytaramiz, qayerga o'tishni komponent hal qiladi.
+  const onGetUser = async (): Promise<IEmployee | null> => {
     try {
-      return await axios.get<GetMeResponse>(url, {
+      const response = await axios.get<GetMeResponse>(url, {
         withCredentials: true,
       });
-    } catch {
-      return null;
+      return response.data.data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        return null;
+      }
+      throw error;
     }
   };
-  const { data, isSuccess } = useQuery({
-    queryKey: ["user/me"],
+
+  const { data, isPending } = useQuery({
+    queryKey: USER_ME_QUERY_KEY,
     queryFn: onGetUser,
+    retry: false,
+    refetchOnWindowFocus: false,
   });
-  return [data, isSuccess] as const;
+
+  return [data ?? null, isPending] as const;
 };

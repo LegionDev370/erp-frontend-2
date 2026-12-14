@@ -1,5 +1,3 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell,
   ChevronRight,
@@ -12,11 +10,12 @@ import {
   Shield,
   User,
 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { getActiveNavItem } from "../../config/navigation";
-import { LogoutModal } from "./LogoutModal";
-import { useGetUser } from "../../hooks/api/useGetUser";
 import { useUserStore } from "../../stores/user.store";
-import type { IEmployee } from "../../types/employee.type";
+import { LogoutModal } from "./LogoutModal";
+import useLogout from "../../hooks/api/useLogout";
 
 interface HeaderProps {
   collapsed: boolean;
@@ -54,20 +53,17 @@ export const Header = ({
   onOpenMobile,
 }: HeaderProps) => {
   const location = useLocation();
-  const navigate = useNavigate();
-  const [data, isSuccess] = useGetUser();
-  const { setUser } = useUserStore();
+  const { user } = useUserStore();
+  const [logout] = useLogout();
   const activeItem = getActiveNavItem(location.pathname);
-  const userData = data?.data;
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [logoutOpen, setLogoutOpen] = useState(false);
 
-  const handleLogout = () => {
-    // TODO: auth qo'shilganda token va foydalanuvchi ma'lumotlarini tozalash
+  const handleLogout = async () => {
+    await logout();
     setLogoutOpen(false);
-    navigate("/login", { replace: true });
   };
 
   const notifRef = useRef<HTMLDivElement>(null);
@@ -101,12 +97,6 @@ export const Header = ({
   }, []);
 
   const unreadCount = SAMPLE_NOTIFICATIONS.filter((n) => n.unread).length;
-
-  useEffect(() => {
-    if (isSuccess) {
-      setUser(userData?.data as IEmployee);
-    }
-  }, [isSuccess]);
 
   return (
     <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-200/80 bg-white/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
@@ -244,14 +234,14 @@ export const Header = ({
             className="flex items-center gap-2.5 rounded-xl p-1 pr-2 hover:bg-slate-100/80 transition-colors"
           >
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-indigo-600 to-violet-600 text-xs font-bold text-white shadow-xs">
-              {`${userData?.data.role.split("_")[0][0]}${userData?.data.role.split("_")[1][0]}`}
+              {`${user?.role.split("_")[0][0]}${user?.role.split("_")[1][0]}`}
             </div>
             <div className="hidden sm:block text-left">
               <p className="text-xs font-semibold text-slate-800 leading-tight">
-                {userData?.data.role}
+                {user?.role}
               </p>
               <p className="font-mono text-[10px] font-medium text-indigo-600">
-                {userData?.data.role}
+                {user?.role}
               </p>
             </div>
           </button>
@@ -265,7 +255,7 @@ export const Header = ({
                 <p className="font-mono text-xs text-slate-500">@emp_admin</p>
                 <div className="mt-2 inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-indigo-700">
                   <Shield className="h-3 w-3" />
-                  {userData?.data?.role}
+                  {user?.role}
                 </div>
               </div>
 

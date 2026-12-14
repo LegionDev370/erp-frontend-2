@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import {
   Building2,
   Check,
@@ -14,6 +14,7 @@ import {
   type BranchOption,
 } from "../../config/navigation";
 import { LogoutModal } from "./LogoutModal";
+import useLogout from "../../hooks/api/useLogout";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -26,18 +27,17 @@ export const Sidebar = ({
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) => {
-  const navigate = useNavigate();
+  const [logout] = useLogout();
   const [selectedBranch, setSelectedBranch] = useState<BranchOption>(
     BRANCH_OPTIONS[0],
   );
   const [branchMenuOpen, setBranchMenuOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
 
-  const handleLogout = () => {
-    // TODO: auth qo'shilganda token va foydalanuvchi ma'lumotlarini tozalash
+  const handleLogout = async () => {
+    await logout();
     setLogoutOpen(false);
     onCloseMobile();
-    navigate("/login", { replace: true });
   };
 
   return (

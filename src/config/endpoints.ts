@@ -3,5 +3,6 @@ export const Endpoints = {
   auth: {
     login: "/auth/employees/login",
     me: "/employees/me",
+    logout: "/auth/employees/logout",
   },
 };

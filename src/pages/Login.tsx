@@ -1,3 +1,4 @@
+import axios from "axios";
 import {
   ArrowRight,
   Eye,
@@ -7,10 +8,11 @@ import {
   Lock,
   User,
 } from "lucide-react";
-import axios from "axios";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { Navigate } from "react-router-dom";
 import loginHero from "../assets/login-hero.jpg";
+import { useGetUser } from "../hooks/api/useGetUser";
 import { useLogin } from "../hooks/api/useLogin";
 
 interface LoginFormValues {
@@ -21,6 +23,7 @@ interface LoginFormValues {
 
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
+  const [user] = useGetUser();
   const [mutateAsync, isPending, isSuccess, error] = useLogin();
   const {
     register,
@@ -52,6 +55,10 @@ const Login = () => {
         "Tizimga kirishda xatolik yuz berdi")
       : "Tizimga kirishda xatolik yuz berdi"
     : null;
+
+  if (user) {
+    return <Navigate to="/" replace />;
+  }
 
   return (
     <div className="min-h-screen w-full flex bg-white">

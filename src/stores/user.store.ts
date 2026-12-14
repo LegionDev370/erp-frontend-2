@@ -3,7 +3,8 @@ import type { IEmployee } from "../types/employee.type";
 
 interface IUserStore {
   user: IEmployee | null;
-  setUser: (data: IEmployee) => any;
+  setUser: (data: IEmployee) => void;
+  clearUser: () => void;
 }
 
 export const useUserStore = create<IUserStore>((set) => {
@@ -13,6 +14,12 @@ export const useUserStore = create<IUserStore>((set) => {
       set((prevState) => ({
         ...prevState,
         user: data,
+      }));
+    },
+    clearUser: () => {
+      set((prevState) => ({
+        ...prevState,
+        user: null,
       }));
     },
   };
