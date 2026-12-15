@@ -14,9 +14,6 @@ export const USER_ME_QUERY_KEY = ["user/me"] as const;
 export const useGetUser = () => {
   const url = Endpoints.backend_url + Endpoints.auth.me;
 
-  // Bu hook hech qachon o'zi redirect qilmaydi: u Login sahifasida ham
-  // ishlatiladi, u yerda /login'ga redirect qilish cheksiz reload beradi.
-  // 401 bo'lsa shunchaki null qaytaramiz, qayerga o'tishni komponent hal qiladi.
   const onGetUser = async (): Promise<IEmployee | null> => {
     try {
       const response = await axios.get<GetMeResponse>(url, {
@@ -36,6 +33,7 @@ export const useGetUser = () => {
     queryFn: onGetUser,
     retry: false,
     refetchOnWindowFocus: false,
+    staleTime: 5 * 60 * 1000,
   });
 
   return [data ?? null, isPending] as const;

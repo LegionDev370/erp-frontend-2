@@ -10,9 +10,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Navigate } from "react-router-dom";
 import loginHero from "../assets/login-hero.jpg";
-import { useGetUser } from "../hooks/api/useGetUser";
 import { useLogin } from "../hooks/api/useLogin";
 
 interface LoginFormValues {
@@ -23,7 +21,6 @@ interface LoginFormValues {
 
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
-  const [user] = useGetUser();
   const [mutateAsync, isPending, isSuccess, error] = useLogin();
   const {
     register,
@@ -37,9 +34,7 @@ const Login = () => {
         username: data.username,
         password: data.password,
       });
-    } catch {
-      // Xato useMutation error state orqali UI'da ko'rsatiladi
-    }
+    } catch {}
   };
 
   useEffect(() => {
@@ -55,10 +50,6 @@ const Login = () => {
         "Tizimga kirishda xatolik yuz berdi")
       : "Tizimga kirishda xatolik yuz berdi"
     : null;
-
-  if (user) {
-    return <Navigate to="/" replace />;
-  }
 
   return (
     <div className="min-h-screen w-full flex bg-white">
