@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     devtools: {
-      apply: "serve",
+      apply: "build",
     },
     plugins: [
       react(),
