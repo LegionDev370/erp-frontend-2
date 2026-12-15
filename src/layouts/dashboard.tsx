@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
-import { Header } from "../components/layout/Header";
-import { Sidebar } from "../components/layout/Sidebar";
+import { Header } from "../components/dashboard/Header";
+import { Sidebar } from "../components/dashboard/Sidebar";
 
 const SIDEBAR_STORAGE_KEY = "erp_sidebar_collapsed";
 
@@ -20,9 +20,7 @@ export const DashboardLayout = () => {
       const next = !prev;
       try {
         localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
-      } catch {
-        // localStorage mavjud bo'lmasa xatolikni e'tiborsiz qoldiramiz
-      }
+      } catch {}
       return next;
     });
   };
