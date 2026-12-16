@@ -2,9 +2,9 @@ import { Check, ChevronDown, type LucideIcon } from "lucide-react";
 import {
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
@@ -30,16 +30,32 @@ interface SelectProps {
   disabled?: boolean;
 }
 
-interface PanelPosition {
-  /** placement "bottom" bo'lsa top, "top" bo'lsa bottom qiymati */
-  top: number;
-  left: number;
-  width: number;
-  placement: "bottom" | "top";
-}
-
 const PANEL_MAX_HEIGHT = 288;
 const PANEL_GAP = 6;
+
+/**
+ * Panel modal kabi `overflow-hidden` konteynerlarda kesilib qolmasligi uchun
+ * body'ga portal qilinadi va `fixed` bilan trigger yoniga joylashtiriladi.
+ * Pastda joy yetmasa, panel tepaga ochiladi.
+ */
+const getPanelStyle = (trigger: HTMLElement): CSSProperties => {
+  const rect = trigger.getBoundingClientRect();
+  const spaceBelow = window.innerHeight - rect.bottom;
+  const openUp =
+    spaceBelow < PANEL_MAX_HEIGHT + PANEL_GAP && rect.top > spaceBelow;
+
+  return {
+    left: rect.left,
+    minWidth: Math.max(rect.width, 200),
+    maxHeight: PANEL_MAX_HEIGHT,
+    ...(openUp
+      ? {
+          bottom: window.innerHeight - rect.top + PANEL_GAP,
+          transformOrigin: "bottom",
+        }
+      : { top: rect.bottom + PANEL_GAP, transformOrigin: "top" }),
+  };
+};
 
 export const Select = ({
   value,
@@ -60,43 +76,21 @@ export const Select = ({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLUListElement>(null);
 
-  const [open, setOpen] = useState(false);
+  // null — panel yopiq, aks holda panelning joylashuvi
+  const [panelStyle, setPanelStyle] = useState<CSSProperties | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [position, setPosition] = useState<PanelPosition | null>(null);
+  const open = panelStyle !== null;
 
   const selected = options.find((o) => o.value === value);
 
-  const updatePosition = () => {
-    const trigger = triggerRef.current;
-    if (!trigger) return;
-    const rect = trigger.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const placement =
-      spaceBelow < PANEL_MAX_HEIGHT + PANEL_GAP && rect.top > spaceBelow
-        ? "top"
-        : "bottom";
-
-    setPosition({
-      top:
-        placement === "bottom"
-          ? rect.bottom + PANEL_GAP
-          : window.innerHeight - rect.top + PANEL_GAP,
-      left: rect.left,
-      width: Math.max(rect.width, 200),
-      placement,
-    });
-  };
-
   const openMenu = () => {
-    if (disabled) return;
-    const index = options.findIndex((o) => o.value === value);
-    setActiveIndex(index >= 0 ? index : 0);
-    updatePosition();
-    setOpen(true);
+    if (!triggerRef.current) return;
+    setActiveIndex(selected ? options.indexOf(selected) : 0);
+    setPanelStyle(getPanelStyle(triggerRef.current));
   };
 
   const closeMenu = (focusTrigger = false) => {
-    setOpen(false);
+    setPanelStyle(null);
     if (focusTrigger) triggerRef.current?.focus();
   };
 
@@ -105,39 +99,40 @@ export const Select = ({
     closeMenu(true);
   };
 
-  // Scroll / resize bo'lganda panel joyini yangilash
-  useLayoutEffect(() => {
-    if (!open) return;
-    const handler = () => updatePosition();
-    window.addEventListener("resize", handler);
-    window.addEventListener("scroll", handler, true);
-    return () => {
-      window.removeEventListener("resize", handler);
-      window.removeEventListener("scroll", handler, true);
-    };
-  }, [open]);
-
-  // Tashqariga bosilganda yopish
+  // Panel ochiq paytda: scroll/resize'da joyini yangilash, tashqariga bosilsa yopish
   useEffect(() => {
     if (!open) return;
-    const handler = (e: MouseEvent) => {
+
+    const reposition = () => {
+      if (triggerRef.current) setPanelStyle(getPanelStyle(triggerRef.current));
+    };
+    const closeOnOutsideClick = (e: MouseEvent) => {
       const target = e.target as Node;
       if (
         !triggerRef.current?.contains(target) &&
         !panelRef.current?.contains(target)
       ) {
-        setOpen(false);
+        setPanelStyle(null);
       }
     };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
+
+    window.addEventListener("resize", reposition);
+    window.addEventListener("scroll", reposition, true);
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    return () => {
+      window.removeEventListener("resize", reposition);
+      window.removeEventListener("scroll", reposition, true);
+      document.removeEventListener("mousedown", closeOnOutsideClick);
+    };
   }, [open]);
 
-  // Faol elementni ko'rinadigan joyga scroll qilish
+  // Faol variantni ko'rinadigan joyga scroll qilish
   useEffect(() => {
-    if (!open || activeIndex < 0) return;
-    const el = panelRef.current?.children[activeIndex] as HTMLElement | undefined;
-    el?.scrollIntoView({ block: "nearest" });
+    if (open) {
+      panelRef.current?.children[activeIndex]?.scrollIntoView({
+        block: "nearest",
+      });
+    }
   }, [open, activeIndex]);
 
   const handleKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
@@ -149,36 +144,35 @@ export const Select = ({
       return;
     }
 
+    const last = options.length - 1;
     switch (e.key) {
       case "ArrowDown":
-        e.preventDefault();
-        setActiveIndex((i) => (i + 1) % options.length);
+        setActiveIndex((i) => (i >= last ? 0 : i + 1));
         break;
       case "ArrowUp":
-        e.preventDefault();
-        setActiveIndex((i) => (i - 1 + options.length) % options.length);
+        setActiveIndex((i) => (i <= 0 ? last : i - 1));
         break;
       case "Home":
-        e.preventDefault();
         setActiveIndex(0);
         break;
       case "End":
-        e.preventDefault();
-        setActiveIndex(options.length - 1);
+        setActiveIndex(last);
         break;
       case "Enter":
       case " ":
-        e.preventDefault();
         if (options[activeIndex]) selectOption(options[activeIndex]);
         break;
       case "Escape":
-        e.preventDefault();
         closeMenu(true);
         break;
       case "Tab":
+        // Fokus keyingi elementga o'tishi kerak, shuning uchun preventDefault yo'q
         closeMenu();
-        break;
+        return;
+      default:
+        return;
     }
+    e.preventDefault();
   };
 
   const sizeClass =
@@ -196,6 +190,9 @@ export const Select = ({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listboxId}
+        aria-activedescendant={
+          open ? `${listboxId}-option-${activeIndex}` : undefined
+        }
         disabled={disabled}
         onClick={() => (open ? closeMenu() : openMenu())}
         onKeyDown={handleKeyDown}
@@ -231,39 +228,29 @@ export const Select = ({
 
       {name && <input type="hidden" name={name} value={value} />}
 
-      {open &&
-        position &&
+      {panelStyle &&
         createPortal(
           <ul
             ref={panelRef}
             id={listboxId}
             role="listbox"
             aria-labelledby={triggerId}
-            style={{
-              ...(position.placement === "bottom"
-                ? { top: position.top }
-                : { bottom: position.top }),
-              left: position.left,
-              minWidth: position.width,
-              maxHeight: PANEL_MAX_HEIGHT,
-            }}
-            className={`fixed z-[100] overflow-y-auto rounded-xl border border-slate-200/80 bg-white/95 p-1.5 shadow-xl shadow-slate-900/10 ring-1 ring-slate-900/5 backdrop-blur-md animate-[select-in_140ms_ease-out] ${
-              position.placement === "top" ? "origin-bottom" : "origin-top"
-            }`}
+            style={panelStyle}
+            className="fixed z-[100] overflow-y-auto rounded-xl border border-slate-200/80 bg-white/95 p-1.5 shadow-xl shadow-slate-900/10 ring-1 ring-slate-900/5 backdrop-blur-md animate-[select-in_140ms_ease-out]"
           >
             {options.map((option, index) => {
               const isSelected = option.value === value;
-              const isActive = index === activeIndex;
               return (
                 <li
                   key={option.value || "__empty"}
+                  id={`${listboxId}-option-${index}`}
                   role="option"
                   aria-selected={isSelected}
                   onMouseEnter={() => setActiveIndex(index)}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => selectOption(option)}
                   className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-                    isActive ? "bg-slate-100/80" : ""
+                    index === activeIndex ? "bg-slate-100/80" : ""
                   } ${isSelected ? "text-indigo-700" : "text-slate-700"}`}
                 >
                   {option.dotClass && (
