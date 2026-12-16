@@ -1,6 +1,15 @@
-import { Plus, Search, ShieldCheck, Trash2, Wallet, X } from "lucide-react";
-import { useState } from "react";
-import { Select, type SelectOption } from "../components/ui/Select";
+import { Plus, Search, ShieldCheck, Trash2, Wallet } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { Input, Textarea } from "../components/ui/Input";
+import { Select } from "../components/ui/Select";
+import Loader from "../components/ui/loader";
+import ModalLayout from "../components/ui/modal";
+import type { IRegisterEmployeerForm } from "../types/register.employeer.form";
+import { ROLE_OPTIONS } from "../types/role.options";
+import { SALARY_TYPE_OPTIONS } from "../types/salary.type";
+import useEmployeerRegister from "../hooks/api/useEmployeerRegister";
+import { toast } from "react-toastify";
 
 const EMPLOYEES = [
   {
@@ -15,62 +24,29 @@ const EMPLOYEES = [
     baseSalary: "5,000,000",
     percentageRate: "15%",
   },
-  {
-    id: 2,
-    fullName: "Sardor Karimov",
-    email: "sardor@educore.uz",
-    role: "TEACHER",
-    position: "Mentor",
-    specialization: "Node.js & React",
-    hireDate: "2026-03-15",
-    salaryType: "FIXED",
-    baseSalary: "8,000,000",
-    percentageRate: "0%",
-  },
-];
-
-const inputClass =
-  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-4 focus:ring-indigo-600/10";
-
-const ROLE_OPTIONS: SelectOption[] = [
-  { value: "SUPER_ADMIN", label: "Super admin", dotClass: "bg-rose-500" },
-  {
-    value: "BRANCH_MANAGER",
-    label: "Filial menejeri",
-    dotClass: "bg-amber-500",
-  },
-  { value: "ADMIN", label: "Administrator", dotClass: "bg-indigo-500" },
-  { value: "SALES_MANAGER", label: "Sotuv menejeri", dotClass: "bg-sky-500" },
-  { value: "TEACHER", label: "O'qituvchi", dotClass: "bg-emerald-500" },
-  { value: "ASSISTANT", label: "Assistent", dotClass: "bg-teal-500" },
-  { value: "ACCOUNTANT", label: "Buxgalter", dotClass: "bg-violet-500" },
-  { value: "DEVELOPER", label: "Dasturchi", dotClass: "bg-slate-500" },
-];
-
-const SALARY_TYPE_OPTIONS: SelectOption[] = [
-  { value: "FIXED", label: "Belgilangan", description: "Har oy qat'iy summa" },
-  {
-    value: "HYBRID",
-    label: "Gibrid",
-    description: "Asosiy maosh + foiz ulushi",
-  },
-  { value: "PERCENTAGE", label: "Foizli", description: "Faqat tushumdan foiz" },
-  {
-    value: "PER_HOUR",
-    label: "Soatbay",
-    description: "Ishlangan soat bo'yicha",
-  },
 ];
 
 const Employees = () => {
   const [openCreate, setOpenCreate] = useState(false);
   const [openDelete, setOpenDelete] = useState(false);
+  const [mutateAsync, isPending, isSuccess] = useEmployeerRegister();
+  const { register, control, handleSubmit } = useForm<IRegisterEmployeerForm>({
+    defaultValues: { role: "DEVELOPER", salaryType: "HYBRID" },
+  });
 
   const [roleFilter, setRoleFilter] = useState("");
   const [salaryTypeFilter, setSalaryTypeFilter] = useState("");
 
-  const [formRole, setFormRole] = useState("DEVELOPER");
-  const [formSalaryType, setFormSalaryType] = useState("HYBRID");
+  const onSubmit = (form: IRegisterEmployeerForm) => {
+    mutateAsync(form);
+  };
+
+  useEffect(() => {
+    if (isSuccess) {
+      setOpenCreate(false);
+      toast.success("Xodim yaratilindi");
+    }
+  }, [isSuccess]);
 
   return (
     <div className="space-y-5">
@@ -96,14 +72,12 @@ const Employees = () => {
 
       {/* Qidiruv va filter paneli */}
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Ism, email yoki lavozim bo'yicha qidirish..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-500/10"
-          />
-        </div>
+        <Input
+          size="sm"
+          icon={Search}
+          placeholder="Ism, email yoki lavozim bo'yicha qidirish..."
+          className="flex-1"
+        />
 
         <div className="grid grid-cols-1 gap-2.5 sm:flex sm:items-center">
           <Select
@@ -191,179 +165,229 @@ const Employees = () => {
 
       {/* Xodim yaratish modali */}
       {openCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-              <h2 className="text-base font-bold text-slate-900">
-                Yangi xodim qo&apos;shish
-              </h2>
-              <button
-                type="button"
-                onClick={() => setOpenCreate(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form className="overflow-y-auto p-6 space-y-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    F.I.Sh (fullName)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Bekmurod Qo'ziyev"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Email
-                  </label>
-                  <input
-                    type="email"
-                    placeholder="bekmurod@zarba.uz"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="employee-role"
-                    className="mb-1 block text-xs font-semibold text-slate-700"
-                  >
-                    Rol (role)
-                  </label>
-                  <Select
-                    id="employee-role"
-                    name="role"
-                    value={formRole}
-                    onChange={setFormRole}
-                    options={ROLE_OPTIONS}
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Lavozim (position)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Backend"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Mutaxassislik (specialization)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Three.js & TypeScript"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Ishga kirgan sana (hireDate)
-                  </label>
-                  <input type="date" className={inputClass} />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="employee-salary-type"
-                    className="mb-1 block text-xs font-semibold text-slate-700"
-                  >
-                    Maosh turi (salaryType)
-                  </label>
-                  <Select
-                    id="employee-salary-type"
-                    name="salaryType"
-                    value={formSalaryType}
-                    onChange={setFormSalaryType}
-                    options={SALARY_TYPE_OPTIONS}
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Asosiy maosh (baseSalary)
-                  </label>
-                  <input
-                    type="number"
-                    placeholder="5000000.00"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Foiz ulushi (percentageRate)
-                  </label>
-                  <input
-                    type="number"
-                    placeholder="15.00"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Rasm yuklash (avatar)
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="block w-full rounded-xl border border-slate-200 bg-white text-sm text-slate-500 file:mr-3 file:rounded-l-xl file:border-0 file:bg-indigo-50 file:px-3.5 file:py-2.5 file:text-xs file:font-semibold file:text-indigo-600 hover:file:bg-indigo-100 focus:border-indigo-600 focus:outline-none"
-                  />
-                </div>
-              </div>
-
+        <ModalLayout
+          title="Yangi xodim qo'shish"
+          onClose={() => setOpenCreate(false)}
+        >
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="overflow-y-auto p-6 space-y-4"
+          >
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Bio
+                <label
+                  htmlFor="employee-full-name"
+                  className="mb-1 block text-xs font-semibold text-slate-700"
+                >
+                  F.I.Sh (fullName)
                 </label>
-                <textarea
-                  rows={3}
-                  placeholder="4-oy tajribaga ega Fullstack dasturchi"
-                  className={inputClass}
+                <Input
+                  id="employee-full-name"
+                  placeholder="Azizbek Cho'riyev"
+                  {...register("fullName")}
                 />
               </div>
 
-              <div className="flex justify-end gap-2.5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setOpenCreate(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              <div>
+                <label
+                  htmlFor="employee-email"
+                  className="mb-1 block text-xs font-semibold text-slate-700"
                 >
-                  Bekor qilish
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
-                >
-                  Saqlash
-                </button>
+                  Email
+                </label>
+                <Input
+                  id="employee-email"
+                  type="email"
+                  placeholder="bekmurod@zarba.uz"
+                  {...register("email")}
+                />
               </div>
-            </form>
-          </div>
-        </div>
+
+              <div>
+                <label
+                  htmlFor="employee-phone-number"
+                  className="mb-1 block text-xs font-semibold text-slate-700"
+                >
+                  Telefon raqami (phone_number)
+                </label>
+                <Input
+                  id="employee-phone-number"
+                  type="tel"
+                  autoComplete="tel"
+                  placeholder="+998901234567"
+                  {...register("phone_number")}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="employee-role"
+                  className="mb-1 block text-xs font-semibold text-slate-700"
+                >
+                  Rol (role)
+                </label>
+                <Controller
+                  name="role"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      id="employee-role"
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={ROLE_OPTIONS}
+                    />
+                  )}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="employee-position"
+                  className="mb-1 block text-xs font-semibold text-slate-700"
+                >
+                  Lavozim (position)
+                </label>
+
+                <Input
+                  id="employee-position"
+                  placeholder="Backend"
+                  {...register("position")}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="employee-specialization"
+                  className="mb-1 block text-xs font-semibold text-slate-700"
+                >
+                  Mutaxassislik (specialization)
+                </label>
+                <Input
+                  id="employee-specialization"
+                  placeholder="Three.js & TypeScript"
+                  {...register("specialization")}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="employee-hire-date"
+                  className="mb-1 block text-xs font-semibold text-slate-700"
+                >
+                  Ishga kirgan sana (hireDate)
+                </label>
+                <Input
+                  id="employee-hire-date"
+                  type="date"
+                  {...register("hireDate")}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="employee-salary-type"
+                  className="mb-1 block text-xs font-semibold text-slate-700"
+                >
+                  Maosh turi (salaryType)
+                </label>
+                <Controller
+                  name="salaryType"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      id="employee-salary-type"
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={SALARY_TYPE_OPTIONS}
+                    />
+                  )}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="employee-base-salary"
+                  className="mb-1 block text-xs font-semibold text-slate-700"
+                >
+                  Asosiy maosh (baseSalary)
+                </label>
+                <Input
+                  id="employee-base-salary"
+                  type="number"
+                  placeholder="5000000.00"
+                  {...register("baseSalary")}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="employee-percentage-rate"
+                  className="mb-1 block text-xs font-semibold text-slate-700"
+                >
+                  Foiz ulushi (percentageRate)
+                </label>
+                <Input
+                  id="employee-percentage-rate"
+                  type="number"
+                  placeholder="15.00"
+                  {...register("percentageRate")}
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Rasm yuklash (avatar)
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="block w-full rounded-xl border border-slate-200 bg-white text-sm text-slate-500 file:mr-3 file:rounded-l-xl file:border-0 file:bg-indigo-50 file:px-3.5 file:py-2.5 file:text-xs file:font-semibold file:text-indigo-600 hover:file:bg-indigo-100 focus:border-indigo-600 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="employee-bio"
+                className="mb-1 block text-xs font-semibold text-slate-700"
+              >
+                Bio
+              </label>
+              <Textarea
+                id="employee-bio"
+                placeholder="4-oy tajribaga ega Fullstack dasturchi"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setOpenCreate(false)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Bekor qilish
+              </button>
+              <button
+                type="submit"
+                disabled={isPending}
+                className="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-70"
+              >
+                {isPending ? <Loader label="Saqlanmoqda..." /> : "Saqlash"}
+              </button>
+            </div>
+          </form>
+        </ModalLayout>
       )}
 
       {/* O'chirishni tasdiqlash modali */}
       {openDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-            <h3 className="text-base font-bold text-slate-900">
-              Xodimni o&apos;chirish
-            </h3>
-            <p className="mt-1.5 text-sm text-slate-500">
+        <ModalLayout
+          title="Xodimni o'chirish"
+          size="sm"
+          onClose={() => setOpenDelete(false)}
+        >
+          <div className="p-6">
+            <p className="text-sm text-slate-500">
               Ushbu xodimni ro&apos;yxatdan o&apos;chirishni tasdiqlaysizmi?
             </p>
             <div className="mt-5 flex justify-end gap-2.5">
@@ -383,7 +407,7 @@ const Employees = () => {
               </button>
             </div>
           </div>
-        </div>
+        </ModalLayout>
       )}
     </div>
   );
