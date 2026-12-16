@@ -69,7 +69,7 @@ const Login = () => {
           </div>
           <div className="flex items-center gap-2">
             <span className="text-lg font-bold tracking-tight text-white">
-              EduCore
+              Zarba o&apos;quv markazi
             </span>
             <span className="rounded-md bg-indigo-500/15 px-2 py-0.5 font-mono text-[11px] font-medium text-indigo-300 ring-1 ring-inset ring-indigo-400/25">
               ERP
@@ -80,13 +80,13 @@ const Login = () => {
         <div className="relative z-10 my-auto flex items-center justify-center py-6">
           <img
             src={loginHero}
-            alt="EduCore ERP"
+            alt="Zarba o'quv markazi"
             className="w-full max-w-[460px] xl:max-w-[520px] object-contain select-none mix-blend-lighten [mask-image:radial-gradient(closest-side,black_78%,transparent_100%)]"
           />
         </div>
 
         <div className="relative z-10 text-xs text-slate-500">
-          &copy; {new Date().getFullYear()} EduCore ERP
+          &copy; {new Date().getFullYear()} Zarba o&apos;quv markazi
         </div>
       </div>
 
@@ -96,7 +96,9 @@ const Login = () => {
             <GraduationCap className="h-5 w-5" />
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="text-base font-bold text-slate-900">EduCore</span>
+            <span className="text-base font-bold text-slate-900">
+              Zarba o&apos;quv markazi
+            </span>
             <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-indigo-600">
               ERP
             </span>

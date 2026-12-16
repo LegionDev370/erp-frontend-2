@@ -74,14 +74,14 @@ export const Sidebar = ({
             >
               <div className="flex items-center gap-1.5">
                 <span className="text-base font-bold tracking-tight text-white">
-                  EduCore
+                  Zarba
                 </span>
                 <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-indigo-300 ring-1 ring-inset ring-indigo-400/25">
                   ERP
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 truncate">
-                Boshqaruv tizimi
+                O&apos;quv markazi
               </p>
             </div>
           </div>
