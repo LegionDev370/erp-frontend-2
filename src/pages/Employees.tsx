@@ -2,6 +2,7 @@ import { Plus, Search, ShieldCheck, Trash2, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Input, Textarea } from "../components/ui/Input";
+import { Pagination } from "../components/ui/Pagination";
 import { Select } from "../components/ui/Select";
 import Loader from "../components/ui/loader";
 import ModalLayout from "../components/ui/modal";
@@ -10,21 +11,11 @@ import { ROLE_OPTIONS } from "../types/role.options";
 import { SALARY_TYPE_OPTIONS } from "../types/salary.type";
 import useEmployeerRegister from "../hooks/api/useEmployeerRegister";
 import { toast } from "react-toastify";
+import useGetEmployeers, {
+  type IEmployeeListItem,
+} from "../hooks/api/useGetEmployeers";
 
-const EMPLOYEES = [
-  {
-    id: 1,
-    fullName: "Bekmurod Qo'ziyev",
-    email: "bekmurod@zarba.uz",
-    role: "DEVELOPER",
-    position: "Backend",
-    specialization: "Three.js & TypeScript",
-    hireDate: "2026-11-30",
-    salaryType: "HYBRID",
-    baseSalary: "5,000,000",
-    percentageRate: "15%",
-  },
-];
+const LIMIT = 10;
 
 const Employees = () => {
   const [openCreate, setOpenCreate] = useState(false);
@@ -34,13 +25,16 @@ const Employees = () => {
     defaultValues: { role: "DEVELOPER", salaryType: "HYBRID" },
   });
 
+  const [page, setPage] = useState(1);
+  const [data, isPendingEmployeers] = useGetEmployeers({ page, limit: LIMIT });
+  const employeers: IEmployeeListItem[] = data?.users ?? [];
+
   const [roleFilter, setRoleFilter] = useState("");
   const [salaryTypeFilter, setSalaryTypeFilter] = useState("");
 
   const onSubmit = (form: IRegisterEmployeerForm) => {
     mutateAsync(form);
   };
-
   useEffect(() => {
     if (isSuccess) {
       setOpenCreate(false);
@@ -117,50 +111,71 @@ const Employees = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {EMPLOYEES.map((emp) => (
-                <tr key={emp.id} className="hover:bg-slate-50/60">
-                  <td className="px-5 py-3.5">
-                    <p className="font-semibold text-slate-900">
-                      {emp.fullName}
-                    </p>
-                    <p className="text-xs text-slate-500">{emp.email}</p>
-                  </td>
-                  <td className="px-5 py-3.5">
-                    <span className="rounded-md bg-indigo-50 px-2 py-1 font-mono text-xs font-semibold text-indigo-700">
-                      {emp.role}
-                    </span>
-                  </td>
-                  <td className="px-5 py-3.5">
-                    <p className="font-medium text-slate-800">{emp.position}</p>
-                    <p className="text-xs text-slate-500">
-                      {emp.specialization}
-                    </p>
-                  </td>
-                  <td className="px-5 py-3.5">
-                    <p className="font-medium text-slate-800">
-                      {emp.baseSalary} so&apos;m
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {emp.salaryType} &bull; {emp.percentageRate}
-                    </p>
-                  </td>
-                  <td className="px-5 py-3.5 font-mono text-xs text-slate-600">
-                    {emp.hireDate}
-                  </td>
-                  <td className="px-5 py-3.5 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setOpenDelete(true)}
-                      className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+              {isPendingEmployeers ? (
+                <tr>
+                  <td colSpan={6} className="h-64 text-center">
+                    <Loader
+                      size="md"
+                      label="Xodimlar yuklanmoqda..."
+                      className="text-indigo-600"
+                    />
                   </td>
                 </tr>
-              ))}
+              ) : (
+                employeers.map((emp: IEmployeeListItem) => (
+                  <tr key={emp.id} className="hover:bg-slate-50/60">
+                    <td className="px-5 py-3.5">
+                      <p className="font-semibold text-slate-900">
+                        {emp.fullName}
+                      </p>
+                      <p className="text-xs text-slate-500">{emp.email}</p>
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <span className="rounded-md bg-indigo-50 px-2 py-1 font-mono text-xs font-semibold text-indigo-700">
+                        {emp.role}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <p className="font-medium text-slate-800">
+                        {emp.position}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {emp.specialization}
+                      </p>
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <p className="font-medium text-slate-800">
+                        {emp.baseSalary} so&apos;m
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {emp.salaryType} &bull; {emp.percentageRate}
+                      </p>
+                    </td>
+                    <td className="px-5 py-3.5 font-mono text-xs text-slate-600">
+                      {emp.hireDate}
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setOpenDelete(true)}
+                        className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          page={page}
+          limit={LIMIT}
+          total={data?.total ?? 0}
+          onChange={setPage}
+        />
       </div>
 
       {/* Xodim yaratish modali */}

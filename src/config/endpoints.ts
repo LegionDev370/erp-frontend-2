@@ -6,4 +6,7 @@ export const Endpoints = {
     me: "/employees/me",
     logout: "/auth/employees/logout",
   },
+  employees: {
+    getAll: "/employees",
+  },
 };
