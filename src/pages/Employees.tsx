@@ -14,22 +14,31 @@ import { toast } from "react-toastify";
 import useGetEmployeers, {
   type IEmployeeListItem,
 } from "../hooks/api/useGetEmployeers";
+import { useDeleteEmployeer } from "../hooks/api/useEmployeerDelete";
 
 const LIMIT = 10;
 
 const Employees = () => {
   const [openCreate, setOpenCreate] = useState(false);
   const [openDelete, setOpenDelete] = useState(false);
+  const [page, setPage] = useState(1);
+  const [roleFilter, setRoleFilter] = useState("");
+  const [currentEmployeerId, setCurrentEmployeerId] = useState<number | null>(
+    null,
+  );
   const [mutateAsync, isPending, isSuccess] = useEmployeerRegister();
   const { register, control, handleSubmit } = useForm<IRegisterEmployeerForm>({
     defaultValues: { role: "DEVELOPER", salaryType: "HYBRID" },
   });
 
-  const [page, setPage] = useState(1);
   const [data, isPendingEmployeers] = useGetEmployeers({ page, limit: LIMIT });
   const employeers: IEmployeeListItem[] = data?.users ?? [];
+  const [
+    deleteEmployeerAsync,
+    isEmployeerDeletePending,
+    isEmployeerDeleteSuccess,
+  ] = useDeleteEmployeer();
 
-  const [roleFilter, setRoleFilter] = useState("");
   const [salaryTypeFilter, setSalaryTypeFilter] = useState("");
 
   const onSubmit = (form: IRegisterEmployeerForm) => {
@@ -41,6 +50,18 @@ const Employees = () => {
       toast.success("Xodim yaratilindi");
     }
   }, [isSuccess]);
+
+  const onDelete = async () => {
+    await deleteEmployeerAsync(currentEmployeerId as number);
+    setCurrentEmployeerId(null);
+  };
+
+  useEffect(() => {
+    if (isEmployeerDeleteSuccess) {
+      setOpenDelete(false);
+      toast.success("Xodim o'chirildi");
+    }
+  }, [isEmployeerDeleteSuccess]);
 
   return (
     <div className="space-y-5">
@@ -157,7 +178,10 @@ const Employees = () => {
                     <td className="px-5 py-3.5 text-right">
                       <button
                         type="button"
-                        onClick={() => setOpenDelete(true)}
+                        onClick={() => {
+                          setOpenDelete(true);
+                          setCurrentEmployeerId(emp.id);
+                        }}
                         className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -415,10 +439,17 @@ const Employees = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setOpenDelete(false)}
+                onClick={() => {
+                  setOpenDelete(false);
+                  onDelete();
+                }}
                 className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500"
               >
-                O&apos;chirish
+                {isEmployeerDeletePending ? (
+                  <Loader label="o'chirilmoqda" />
+                ) : (
+                  "o`chirish"
+                )}
               </button>
             </div>
           </div>

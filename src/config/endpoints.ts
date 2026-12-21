@@ -8,5 +8,6 @@ export const Endpoints = {
   },
   employees: {
     getAll: "/employees",
+    delete: (id: number) => `/employees/${id}`,
   },
 };
